@@ -1,0 +1,23 @@
+# Personal Claude Code context (not part of the public repo)
+CLAUDE.md
+CLAUDE.local.md
+.claude/
+
+# Build output
+*.exe
+/dist/
+
+# Test and profiling output
+*.test
+*.out
+coverage.*
+
+# Reports gapwatch writes (can contain sensitive machine details)
+report.json
+report.html
+
+# Editor and OS files
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
