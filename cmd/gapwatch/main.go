@@ -14,7 +14,17 @@ import (
 func main() {
 	if len(os.Args) < 2 {
 		printUsage()
-		return
+		os.Exit(2)
+	}
+	switch os.Args[1] {
+	case "scan":
+		runChecks()
+	case "list":
+		listChecks()
+	default:
+		fmt.Fprintf(os.Stderr, "unknown command: %q\n", os.Args[1])
+		printUsage()
+		os.Exit(2)
 	}
 }
 
@@ -29,4 +39,12 @@ commands:
 	scan    run security checks
 	list    list available checks
 	`)
+}
+
+func runChecks() {
+	fmt.Println("scan: not implemented yet")
+}
+
+func listChecks() {
+	fmt.Println("list: not implemented yet")
 }
