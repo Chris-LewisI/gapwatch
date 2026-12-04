@@ -32,19 +32,21 @@ func main() {
 // It starts with a lowercase letter, so it is unexported:
 // only code in this package can call it.
 func printUsage() {
-	fmt.Println(`
-usage: gapwatch <command>
+	fmt.Fprintln(os.Stderr, `usage: gapwatch <command>
 
 commands:
 	scan    run security checks
-	list    list available checks
-	`)
+	list    list available checks`)
 }
 
+// runChecks handles the "scan" command: it runs the security checks
+// and prints any findings. Placeholder until Milestone 1.
 func runChecks() {
 	fmt.Println("scan: not implemented yet")
 }
 
+// listChecks handles the "list" command: it prints every available
+// check with its ID and description. Placeholder until Milestone 2.
 func listChecks() {
 	fmt.Println("list: not implemented yet")
 }
