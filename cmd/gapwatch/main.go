@@ -7,8 +7,19 @@ package main
 // import brings in other packages. Each one is used through its name,
 // e.g. fmt.Println. Go refuses to compile if an import is unused.
 import (
-	"fmt" // formatted printing to the console
-	"os"  // operating system access: command-line args, exit codes, stderr
+	"errors" // error handling
+	"fmt"    // formatted printing to the console
+	"os"     // operating system access: command-line args, exit codes, stderr
+
+	"golang.org/x/sys/windows/registry" // Windows registry access
+)
+
+const (
+	colorReset  = "\033[0m"
+	colorBlue   = "\033[34m"
+	colorRed    = "\033[31m"
+	colorYellow = "\033[33m"
+	colorGreen  = "\033[32m"
 )
 
 func main() {
@@ -40,9 +51,31 @@ commands:
 }
 
 // runChecks handles the "scan" command: it runs the security checks
-// and prints any findings. Placeholder until Milestone 1.
+// and prints any findings
 func runChecks() {
-	fmt.Println("scan: not implemented yet")
+	k, err := registry.OpenKey(registry.LOCAL_MACHINE, `SYSTEM\CurrentControlSet\Control\SecurityProviders\WDigest`, registry.QUERY_VALUE)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "could not open WDigest key:", err)
+		os.Exit(1)
+	}
+	defer k.Close() // runs when this function returns
+
+	v, _, err := k.GetIntegerValue("UseLogonCredential")
+	if errors.Is(err, registry.ErrNotExist) {
+		fmt.Println(colorGreen + "OK" + colorReset + " WIN-CRED-002 WDigest plain-text passwords off (value not set)")
+		return
+	}
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "could not read UseLogonCredential value:", err)
+		os.Exit(1)
+	}
+
+	// From here on, err is nil, so v holds a real value.
+	if v == 1 {
+		fmt.Println(colorRed + "HIGH" + colorReset + " WIN-CRED-002 WDigest stores plain-text passwords")
+		return
+	}
+	fmt.Println(colorGreen + "OK" + colorReset + " WIN-CRED-002 WDigest plain-text passwords off (value is 0)")
 }
 
 // listChecks handles the "list" command: it prints every available
