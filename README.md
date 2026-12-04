@@ -28,14 +28,14 @@ Microsoft does sell vulnerability management, but only in its paid business plan
 
 ## Design principles
 
-| Principle | What it means |
-|---|---|
-| **Read-only** | `gapwatch` reports and suggests fixes. It never changes a setting, deletes a file or installs anything. |
-| **Offline by default** | Scans never use the network. Vulnerability data is downloaded only when you run `gapwatch update-data`. Nothing is ever uploaded. |
-| **Works without admin** | Runs every check it can as a standard user, then lists the checks it skipped and why. |
-| **Secrets stay secret** | The secrets scanner reports the file and line, with the value hidden (`AKIA****WXYZ`). It never prints full secrets. |
-| **Explain every finding** | Each finding says what's wrong, why it matters and how to fix it. |
-| **Easy to extend** | Each check is a small, separate Go type. Adding a check shouldn't require understanding the whole codebase. |
+| Principle                       | What it means                                                                                                                       |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| **Read-only**             | `gapwatch` reports and suggests fixes. It never changes a setting, deletes a file or installs anything.                           |
+| **Offline by default**    | Scans never use the network. Vulnerability data is downloaded only when you run `gapwatch update-data`. Nothing is ever uploaded. |
+| **Works without admin**   | Runs every check it can as a standard user, then lists the checks it skipped and why.                                               |
+| **Secrets stay secret**   | The secrets scanner reports the file and line, with the value hidden (`AKIA****WXYZ`). It never prints full secrets.              |
+| **Explain every finding** | Each finding says what's wrong, why it matters and how to fix it.                                                                   |
+| **Easy to extend**        | Each check is a small, separate Go type. Adding a check shouldn't require understanding the whole codebase.                         |
 
 ---
 
@@ -74,61 +74,61 @@ Check IDs are `CATEGORY-AREA-NNN`. **Admin** means the check needs an elevated p
 
 ### Windows hardening (`WIN`)
 
-| ID | Flags | Where it looks | Admin |
-|---|---|---|---|
-| WIN-SMB-001 | SMBv1 server enabled | `Win32_OptionalFeature` (`SMB1Protocol`) | |
-| WIN-SMB-002 | SMB signing not required | `HKLM\SYSTEM\CurrentControlSet\Services\LanmanServer\Parameters` → `RequireSecuritySignature` | |
-| WIN-NET-001 | LLMNR enabled | `HKLM\SOFTWARE\Policies\Microsoft\Windows NT\DNSClient` → `EnableMulticast` | |
-| WIN-RDP-001 | Remote Desktop on without Network Level Authentication | `HKLM\SYSTEM\CurrentControlSet\Control\Terminal Server` → `fDenyTSConnections`, `…\WinStations\RDP-Tcp` → `UserAuthentication` | |
-| WIN-CRED-001 | LSA protection off | `HKLM\SYSTEM\CurrentControlSet\Control\Lsa` → `RunAsPPL` | |
-| WIN-CRED-002 | WDigest set to store plain-text passwords | `HKLM\SYSTEM\CurrentControlSet\Control\SecurityProviders\WDigest` → `UseLogonCredential` | |
-| WIN-UAC-001 | User Account Control disabled | `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System` → `EnableLUA` | |
-| WIN-PS-001 | PowerShell 2.0 engine still installed | `Win32_OptionalFeature` (`MicrosoftWindowsPowerShellV2Root`) | |
-| WIN-PS-002 | PowerShell script block logging off | `HKLM\SOFTWARE\Policies\Microsoft\Windows\PowerShell\ScriptBlockLogging` | |
-| WIN-AUTORUN-001 | AutoRun not disabled for all drives | `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer` → `NoDriveTypeAutoRun` | |
-| WIN-BL-001 | BitLocker off on the system drive | `Win32_EncryptableVolume` (`root\CIMV2\Security\MicrosoftVolumeEncryption`) | ✔ |
-| WIN-ACCT-001 | Guest account enabled | `Win32_UserAccount` | |
-| WIN-ACCT-002 | Local accounts whose password never expires | `Win32_UserAccount` | |
-| WIN-UPD-001 | Windows Update paused | Windows Update settings in the registry | |
+| ID              | Flags                                                  | Where it looks                                                                                                                            | Admin |
+| --------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| WIN-SMB-001     | SMBv1 server enabled                                   | `Win32_OptionalFeature` (`SMB1Protocol`)                                                                                              |       |
+| WIN-SMB-002     | SMB signing not required                               | `HKLM\SYSTEM\CurrentControlSet\Services\LanmanServer\Parameters` → `RequireSecuritySignature`                                        |       |
+| WIN-NET-001     | LLMNR enabled                                          | `HKLM\SOFTWARE\Policies\Microsoft\Windows NT\DNSClient` → `EnableMulticast`                                                          |       |
+| WIN-RDP-001     | Remote Desktop on without Network Level Authentication | `HKLM\SYSTEM\CurrentControlSet\Control\Terminal Server` → `fDenyTSConnections`, `…\WinStations\RDP-Tcp` → `UserAuthentication` |       |
+| WIN-CRED-001    | LSA protection off                                     | `HKLM\SYSTEM\CurrentControlSet\Control\Lsa` → `RunAsPPL`                                                                             |       |
+| WIN-CRED-002    | WDigest set to store plain-text passwords              | `HKLM\SYSTEM\CurrentControlSet\Control\SecurityProviders\WDigest` → `UseLogonCredential`                                             |       |
+| WIN-UAC-001     | User Account Control disabled                          | `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System` → `EnableLUA`                                                       |       |
+| WIN-PS-001      | PowerShell 2.0 engine still installed                  | `Win32_OptionalFeature` (`MicrosoftWindowsPowerShellV2Root`)                                                                          |       |
+| WIN-PS-002      | PowerShell script block logging off                    | `HKLM\SOFTWARE\Policies\Microsoft\Windows\PowerShell\ScriptBlockLogging`                                                                |       |
+| WIN-AUTORUN-001 | AutoRun not disabled for all drives                    | `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer` → `NoDriveTypeAutoRun`                                            |       |
+| WIN-BL-001      | BitLocker off on the system drive                      | `Win32_EncryptableVolume` (`root\CIMV2\Security\MicrosoftVolumeEncryption`)                                                           | ✔    |
+| WIN-ACCT-001    | Guest account enabled                                  | `Win32_UserAccount`                                                                                                                     |       |
+| WIN-ACCT-002    | Local accounts whose password never expires            | `Win32_UserAccount`                                                                                                                     |       |
+| WIN-UPD-001     | Windows Update paused                                  | Windows Update settings in the registry                                                                                                   |       |
 
 ### Network exposure (`NET`)
 
-| ID | Flags | Where it looks | Admin |
-|---|---|---|---|
-| NET-PORT-001 | Services listening on all network interfaces | `GetExtendedTcpTable` / `GetExtendedUdpTable` (iphlpapi) | |
-| NET-FW-001 | Inbound allow rules open to any address | `MSFT_NetFirewallRule` (`root\StandardCimv2`) | |
-| NET-SHARE-001 | Shares writable by Everyone | `Win32_Share` + share security descriptors | ✔ |
+| ID            | Flags                                        | Where it looks                                               | Admin |
+| ------------- | -------------------------------------------- | ------------------------------------------------------------ | ----- |
+| NET-PORT-001  | Services listening on all network interfaces | `GetExtendedTcpTable` / `GetExtendedUdpTable` (iphlpapi) |       |
+| NET-FW-001    | Inbound allow rules open to any address      | `MSFT_NetFirewallRule` (`root\StandardCimv2`)            |       |
+| NET-SHARE-001 | Shares writable by Everyone                  | `Win32_Share` + share security descriptors                 | ✔    |
 
 ### Defender configuration (`DEF`)
 
-| ID | Flags | Where it looks | Admin |
-|---|---|---|---|
-| DEF-001 | Real-time protection off | `MSFT_MpComputerStatus` (`root\Microsoft\Windows\Defender`) | |
-| DEF-002 | Tamper Protection off | `MSFT_MpComputerStatus` → `IsTamperProtected` | |
-| DEF-003 | Virus definitions out of date | `MSFT_MpComputerStatus` → `AntivirusSignatureAge` | |
-| DEF-004 | Overly broad exclusions (whole drives, `%TEMP%`, Downloads, user profile) | `MSFT_MpPreference` → `ExclusionPath`, `ExclusionExtension`, `ExclusionProcess` | ✔ |
-| DEF-005 | PUA blocking off | `MSFT_MpPreference` → `PUAProtection` | |
-| DEF-006 | No active antivirus at all | `AntiVirusProduct` (`root\SecurityCenter2`) | |
-| DEF-007 | Scan settings that are off (email, removable drives, network files) — informational | `MSFT_MpPreference` | |
+| ID      | Flags                                                                                | Where it looks                                                                           | Admin |
+| ------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- | ----- |
+| DEF-001 | Real-time protection off                                                             | `MSFT_MpComputerStatus` (`root\Microsoft\Windows\Defender`)                          |       |
+| DEF-002 | Tamper Protection off                                                                | `MSFT_MpComputerStatus` → `IsTamperProtected`                                       |       |
+| DEF-003 | Virus definitions out of date                                                        | `MSFT_MpComputerStatus` → `AntivirusSignatureAge`                                   |       |
+| DEF-004 | Overly broad exclusions (whole drives, `%TEMP%`, Downloads, user profile)          | `MSFT_MpPreference` → `ExclusionPath`, `ExclusionExtension`, `ExclusionProcess` | ✔    |
+| DEF-005 | PUA blocking off                                                                     | `MSFT_MpPreference` → `PUAProtection`                                               |       |
+| DEF-006 | No active antivirus at all                                                           | `AntiVirusProduct` (`root\SecurityCenter2`)                                          |       |
+| DEF-007 | Scan settings that are off (email, removable drives, network files) — informational | `MSFT_MpPreference`                                                                    |       |
 
 ### Software and vulnerabilities (`SW`)
 
-| ID | Flags | Data source | Admin |
-|---|---|---|---|
-| SW-INV-001 | Installed software inventory (informational) | Uninstall keys: `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall`, the `WOW6432Node` copy, and `HKCU` | |
-| SW-EOL-001 | Software past end of life | [endoflife.date](https://endoflife.date) | |
-| SW-KEV-001 | Software with a vulnerability known to be exploited | [CISA KEV catalog](https://www.cisa.gov/known-exploited-vulnerabilities-catalog) | |
-| SW-CVE-001 | Software with known CVEs | [NVD](https://nvd.nist.gov) | |
+| ID         | Flags                                               | Data source                                                                                                          | Admin |
+| ---------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ----- |
+| SW-INV-001 | Installed software inventory (informational)        | Uninstall keys: `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall`, the `WOW6432Node` copy, and `HKCU` |       |
+| SW-EOL-001 | Software past end of life                           | [endoflife.date](https://endoflife.date)                                                                              |       |
+| SW-KEV-001 | Software with a vulnerability known to be exploited | [CISA KEV catalog](https://www.cisa.gov/known-exploited-vulnerabilities-catalog)                                      |       |
+| SW-CVE-001 | Software with known CVEs                            | [NVD](https://nvd.nist.gov)                                                                                           |       |
 
 ### Secrets on disk (`SEC`)
 
-| ID | Flags | Where it looks | Admin |
-|---|---|---|---|
-| SEC-001 | Cloud credential files (AWS, Azure, GCP) | Well-known config paths in the user profile | |
-| SEC-002 | SSH private keys with no passphrase | `%USERPROFILE%\.ssh` | |
-| SEC-003 | Secrets in PowerShell history | PSReadLine `ConsoleHost_history.txt` | |
-| SEC-004 | Known key formats and high-randomness strings in documents and scripts | Regex patterns + entropy check over the user profile | |
-| SEC-005 | Leftover setup files that can contain passwords | `Unattend.xml` / `sysprep` locations | ✔ |
+| ID      | Flags                                                                  | Where it looks                                       | Admin |
+| ------- | ---------------------------------------------------------------------- | ---------------------------------------------------- | ----- |
+| SEC-001 | Cloud credential files (AWS, Azure, GCP)                               | Well-known config paths in the user profile          |       |
+| SEC-002 | SSH private keys with no passphrase                                    | `%USERPROFILE%\.ssh`                               |       |
+| SEC-003 | Secrets in PowerShell history                                          | PSReadLine `ConsoleHost_history.txt`               |       |
+| SEC-004 | Known key formats and high-randomness strings in documents and scripts | Regex patterns + entropy check over the user profile |       |
+| SEC-005 | Leftover setup files that can contain passwords                        | `Unattend.xml` / `sysprep` locations             | ✔    |
 
 ---
 
@@ -143,7 +143,7 @@ package check
 import (
 	"context"
 
-	"github.com/<your-username>/gapwatch/internal/sysinfo"
+	"github.com/Chris-LewisI/gapwatch/internal/sysinfo"
 )
 
 type Severity int
@@ -312,27 +312,21 @@ Each milestone is a working program, and each one teaches new Go.
 - [ ] **1. Read the registry**
   CLI with a single check (SMBv1 or WDigest) that prints a result.
   *Go: modules and packages, `go build`/`go run`, the `flag` package, `x/sys/windows/registry`, returning and checking errors.*
-
 - [ ] **2. The check framework**
   The `Check` interface, `sysinfo.System` with real and fake versions, 10–15 hardening checks, table and JSON output.
   *Go: interfaces, struct tags, `encoding/json`, build tags (`//go:build windows`), table-driven tests, `go test`, `go vet`.*
-
 - [ ] **3. Defender settings audit**
   The `DEF-*` checks using WMI. Run without admin, skip admin-only checks cleanly and report them.
   *Go: mapping WMI results onto structs, `context` with timeouts, wrapping errors with `%w` and `errors.Is`.*
-
 - [ ] **4. Software inventory**
   Read all three Uninstall locations, remove duplicates, normalize names, compare versions.
   *Go: string parsing, slices and maps, `sort`, writing a version comparer with a lot of edge-case tests ("1.2.3", "2023.10 build 4", "8u391").*
-
 - [ ] **5. Vulnerability and end-of-life data**
   `gapwatch update-data` downloads and caches end-of-life and CISA KEV data, then NVD. Start with a hand-made name-to-product mapping for the ~50 most common apps (matching registry names to NVD product IDs is the hardest problem in the project).
   *Go: `net/http`, decoding JSON streams, file caching, `//go:embed` for shipping the mapping file.*
-
 - [ ] **6. Secrets scanner**
   Walk the user profile in parallel, match known key formats plus an entropy check, and hide values in output.
   *Go: goroutines, channels, worker pools, `sync.WaitGroup`, `regexp`, profiling with `pprof`.*
-
 - [ ] **7. Release**
   HTML report, GitHub Actions CI on a Windows runner, versioned and signed release binaries.
   *Go: `html/template`, `-ldflags` to embed version info, cross-compiling.*
@@ -342,10 +336,10 @@ Each milestone is a working program, and each one teaches new Go.
 ## Building from source
 
 **To run:** Windows 10 or 11.
-**To build:** Go 1.22 or newer, on any OS (Go cross-compiles to Windows).
+**To build:** Go 1.27.4 or newer, on any OS (Go cross-compiles to Windows).
 
 ```bash
-git clone https://github.com/<your-username>/gapwatch.git
+git clone https://github.com/Chris-LewisI/gapwatch.git
 cd gapwatch
 
 go build ./...          # build everything
