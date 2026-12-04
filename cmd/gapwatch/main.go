@@ -1,0 +1,32 @@
+// Command gapwatch is a read-only Windows security auditor.
+//
+// "package main" tells Go to build this package into a runnable program
+// instead of a library. The program starts running at func main below.
+package main
+
+// import brings in other packages. Each one is used through its name,
+// e.g. fmt.Println. Go refuses to compile if an import is unused.
+import (
+	"fmt" // formatted printing to the console
+	"os"  // operating system access: command-line args, exit codes, stderr
+)
+
+func main() {
+	if len(os.Args) < 2 {
+		printUsage()
+		return
+	}
+}
+
+// printUsage shows the available commands.
+// It starts with a lowercase letter, so it is unexported:
+// only code in this package can call it.
+func printUsage() {
+	fmt.Println(`
+usage: gapwatch <command>
+
+commands:
+	scan    run security checks
+	list    list available checks
+	`)
+}
