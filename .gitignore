@@ -5,6 +5,7 @@ CLAUDE.local.md
 
 # Build output
 *.exe
+/gapwatch
 /dist/
 
 # Test and profiling output
