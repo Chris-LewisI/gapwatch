@@ -51,7 +51,7 @@ commands:
 }
 
 // runChecks handles the "scan" command: it runs the security checks
-// and prints any findings
+// and prints any findings.
 func runChecks() {
 	k, err := registry.OpenKey(registry.LOCAL_MACHINE, `SYSTEM\CurrentControlSet\Control\SecurityProviders\WDigest`, registry.QUERY_VALUE)
 	if err != nil {
@@ -62,7 +62,7 @@ func runChecks() {
 
 	v, _, err := k.GetIntegerValue("UseLogonCredential")
 	if errors.Is(err, registry.ErrNotExist) {
-		fmt.Println(colorGreen + "OK" + colorReset + " WIN-CRED-002 WDigest plain-text passwords off (value not set)")
+		printFinding("OK", "WIN-CRED-002", "WDigest plain-text passwords off (value not set)")
 		return
 	}
 	if err != nil {
@@ -72,14 +72,28 @@ func runChecks() {
 
 	// From here on, err is nil, so v holds a real value.
 	if v == 1 {
-		fmt.Println(colorRed + "HIGH" + colorReset + " WIN-CRED-002 WDigest stores plain-text passwords")
+		printFinding("HIGH", "WIN-CRED-002", "WDigest stores plain-text passwords")
 		return
 	}
-	fmt.Println(colorGreen + "OK" + colorReset + " WIN-CRED-002 WDigest plain-text passwords off (value is 0)")
+	printFinding("OK", "WIN-CRED-002", "WDigest plain-text passwords off (value is not 1)")
 }
 
 // listChecks handles the "list" command: it prints every available
 // check with its ID and description. Placeholder until Milestone 2.
 func listChecks() {
 	fmt.Println("list: not implemented yet")
+}
+
+// printFinding prints a finding to the console with color-coded severity.
+func printFinding(severity, id, title string) {
+	color := colorYellow
+	switch severity {
+	case "HIGH":
+		color = colorRed
+	case "OK":
+		color = colorGreen
+	case "INFO":
+		color = colorBlue
+	}
+	fmt.Printf("%s%-6s%s %s %s\n", color, severity, colorReset, id, title)
 }
