@@ -8,6 +8,7 @@ package main
 // e.g. fmt.Println. Go refuses to compile if an import is unused.
 import (
 	"errors" // error handling
+	"flag"   // command-line flag parsing
 	"fmt"    // formatted printing to the console
 	"os"     // operating system access: command-line args, exit codes, stderr
 
@@ -29,7 +30,10 @@ func main() {
 	}
 	switch os.Args[1] {
 	case "scan":
-		runChecks()
+		fs := flag.NewFlagSet("scan", flag.ExitOnError)             // flags for the scan subcommand
+		verbose := fs.Bool("verbose", false, "print check details") // name, default, help text
+		fs.Parse(os.Args[2:])                                       // fills in the values
+		runChecks(*verbose)
 	case "list":
 		listChecks()
 	default:
@@ -46,14 +50,25 @@ func printUsage() {
 	fmt.Fprintln(os.Stderr, `usage: gapwatch <command>
 
 commands:
-	scan    run security checks
-	list    list available checks`)
+	scan [--verbose]    run security checks (--verbose adds details)
+	list                list available checks`)
 }
 
 // runChecks handles the "scan" command: it runs the security checks
 // and prints any findings.
-func runChecks() {
-	k, err := registry.OpenKey(registry.LOCAL_MACHINE, `SYSTEM\CurrentControlSet\Control\SecurityProviders\WDigest`, registry.QUERY_VALUE)
+func runChecks(verbose bool) {
+	// The key to check. hive is what Windows uses (a handle number);
+	// hiveName is the same hive as readable text, for messages only.
+	// Keep all three in step when changing which key is checked.
+	hive := registry.LOCAL_MACHINE
+	hiveName := "HKLM"
+	keyPath := `SYSTEM\CurrentControlSet\Control\SecurityProviders\WDigest`
+
+	if verbose {
+		fmt.Fprintf(os.Stderr, "checking WDigest key: %s\\%s\n", hiveName, keyPath)
+	}
+
+	k, err := registry.OpenKey(hive, keyPath, registry.QUERY_VALUE)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "could not open WDigest key:", err)
 		os.Exit(1)
@@ -71,6 +86,9 @@ func runChecks() {
 	}
 
 	// From here on, err is nil, so v holds a real value.
+	if verbose {
+		fmt.Fprintf(os.Stderr, "UseLogonCredential value: %d\n", v)
+	}
 	if v == 1 {
 		printFinding("HIGH", "WIN-CRED-002", "WDigest stores plain-text passwords")
 		return
