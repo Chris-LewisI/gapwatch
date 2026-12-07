@@ -40,6 +40,45 @@ type registryRule struct {
 	missingIsUnsafe bool         // true if a missing value means the risky default is on
 }
 
+// rules is every registry check gapwatch runs. It's a slice, not a map,
+// because ranging over a slice keeps this order: scan and list print the
+// checks in the order they appear here. Add a check by adding an element.
+var rules = []registryRule{
+	{
+		id:              "WIN-CRED-002",
+		name:            "WDigest plain-text password caching",
+		severity:        "HIGH",
+		hive:            registry.LOCAL_MACHINE,
+		hiveName:        "HKLM",
+		path:            `SYSTEM\CurrentControlSet\Control\SecurityProviders\WDigest`,
+		valueName:       "UseLogonCredential",
+		safeValue:       0,
+		missingIsUnsafe: false,
+	},
+	{
+		id:              "WIN-NET-001",
+		name:            "LLMNR multicast name resolution",
+		severity:        "MEDIUM",
+		hive:            registry.LOCAL_MACHINE,
+		hiveName:        "HKLM",
+		path:            `SOFTWARE\Policies\Microsoft\Windows NT\DNSClient`,
+		valueName:       "EnableMulticast",
+		safeValue:       0,
+		missingIsUnsafe: true,
+	},
+	{
+		id:              "WIN-UAC-001",
+		name:            "User Account Control",
+		severity:        "HIGH",
+		hive:            registry.LOCAL_MACHINE,
+		hiveName:        "HKLM",
+		path:            `SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System`,
+		valueName:       "EnableLUA",
+		safeValue:       1,
+		missingIsUnsafe: true,
+	},
+}
+
 func main() {
 	if len(os.Args) < 2 {
 		printUsage()
@@ -74,19 +113,9 @@ commands:
 // runChecks handles the "scan" command: it runs the security checks
 // and prints any findings.
 func runChecks(verbose bool) {
-	wdigest := registryRule{
-		id:              "WIN-CRED-002",
-		name:            "WDigest plain-text password caching",
-		severity:        "HIGH",
-		hive:            registry.LOCAL_MACHINE,
-		hiveName:        "HKLM",
-		path:            `SYSTEM\CurrentControlSet\Control\SecurityProviders\WDigest`,
-		valueName:       "UseLogonCredential",
-		safeValue:       0,
-		missingIsUnsafe: false,
+	for _, r := range rules {
+		checkRule(r, verbose)
 	}
-
-	checkRule(wdigest, verbose)
 }
 
 // checkRule reads the value described by rule and prints one result line:
@@ -135,10 +164,13 @@ func checkRule(rule registryRule, verbose bool) {
 		fmt.Sprintf("%s (value %d, expected %d)", rule.name, v, rule.safeValue))
 }
 
-// listChecks handles the "list" command: it prints every available
-// check with its ID and description. Placeholder until Milestone 2.
+// listChecks handles the "list" command: it prints one aligned line per
+// rule with its ID, severity and name. It reads only the rules table and
+// never touches the registry.
 func listChecks() {
-	fmt.Println("list: not implemented yet")
+	for _, r := range rules {
+		fmt.Printf("%-14s %-7s %s\n", r.id, r.severity, r.name)
+	}
 }
 
 // printFinding prints a finding to the console with color-coded severity.
