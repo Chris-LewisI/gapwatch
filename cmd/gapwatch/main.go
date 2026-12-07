@@ -120,29 +120,34 @@ func runChecks(verbose bool) {
 
 // checkRule reads the value described by rule and prints one result line:
 // OK, or a finding at rule.severity. With verbose, it also prints the key
-// and the raw value to stderr. A key or value that can't be read is an
-// error and stops the program.
+// and the raw value to stderr. A missing key or value is not an error:
+// reportMissing decides from rule.missingIsUnsafe whether it is OK or a
+// finding. Any other failure to read the key or value (e.g. access
+// denied) is an error and stops the program.
 func checkRule(rule registryRule, verbose bool) {
 	if verbose {
 		fmt.Fprintf(os.Stderr, "checking key: %s\\%s\n", rule.hiveName, rule.path)
 	}
 
 	k, err := registry.OpenKey(rule.hive, rule.path, registry.QUERY_VALUE)
+
+	// The key doesn't exist (common for policy keys nobody has set).
+	// Check this before the general err != nil, or it would never run.
+	if errors.Is(err, registry.ErrNotExist) {
+		reportMissing(rule, "key not found")
+		return
+	}
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "could not open key: %s\\%s (%v)\n", rule.hiveName, rule.path, err)
 		os.Exit(1)
 	}
-	defer k.Close() // runs when this function returns
+	defer k.Close() // after the error checks: only an opened key has a handle to close
 
 	v, _, err := k.GetIntegerValue(rule.valueName)
 
 	// Case A: the value doesn't exist. The rule says what that means.
 	if errors.Is(err, registry.ErrNotExist) {
-		sev := "OK"
-		if rule.missingIsUnsafe {
-			sev = rule.severity
-		}
-		printFinding(sev, rule.id, rule.name+" (value not set)")
+		reportMissing(rule, "value not set")
 		return
 	}
 
@@ -162,6 +167,18 @@ func checkRule(rule registryRule, verbose bool) {
 	}
 	printFinding(rule.severity, rule.id,
 		fmt.Sprintf("%s (value %d, expected %d)", rule.name, v, rule.safeValue))
+}
+
+// reportMissing prints the result for a rule whose key or value doesn't
+// exist: OK if a missing setting is safe, otherwise rule.severity.
+// what is the full phrase shown in brackets after the rule's name,
+// e.g. "key not found" or "value not set".
+func reportMissing(rule registryRule, what string) {
+	sev := "OK"
+	if rule.missingIsUnsafe {
+		sev = rule.severity
+	}
+	printFinding(sev, rule.id, fmt.Sprintf("%s (%s)", rule.name, what))
 }
 
 // listChecks handles the "list" command: it prints one aligned line per
