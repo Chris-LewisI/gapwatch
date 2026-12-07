@@ -23,6 +23,18 @@ const (
 	colorGreen  = "\033[32m"
 )
 
+type registryRule struct {
+	id              string
+	name            string
+	severity        string
+	hive            registry.Key
+	hiveName        string
+	path            string
+	valueName       string
+	safeValue       uint64
+	missingIsUnsafe bool
+}
+
 func main() {
 	if len(os.Args) < 2 {
 		printUsage()
@@ -57,43 +69,61 @@ commands:
 // runChecks handles the "scan" command: it runs the security checks
 // and prints any findings.
 func runChecks(verbose bool) {
-	// The key to check. hive is what Windows uses (a handle number);
-	// hiveName is the same hive as readable text, for messages only.
-	// Keep all three in step when changing which key is checked.
-	hive := registry.LOCAL_MACHINE
-	hiveName := "HKLM"
-	keyPath := `SYSTEM\CurrentControlSet\Control\SecurityProviders\WDigest`
-
-	if verbose {
-		fmt.Fprintf(os.Stderr, "checking WDigest key: %s\\%s\n", hiveName, keyPath)
+	wdigest := registryRule{
+		id:              "WIN-CRED-002",
+		name:            "WDigest plain-text password caching",
+		severity:        "HIGH",
+		hive:            registry.LOCAL_MACHINE,
+		hiveName:        "HKLM",
+		path:            `SYSTEM\CurrentControlSet\Control\SecurityProviders\WDigest`,
+		valueName:       "UseLogonCredential",
+		safeValue:       0,
+		missingIsUnsafe: false,
 	}
 
-	k, err := registry.OpenKey(hive, keyPath, registry.QUERY_VALUE)
+	checkRule(wdigest, verbose)
+}
+
+func checkRule(rule registryRule, verbose bool) {
+	if verbose {
+		fmt.Fprintf(os.Stderr, "checking key: %s\\%s\n", rule.hiveName, rule.path)
+	}
+
+	k, err := registry.OpenKey(rule.hive, rule.path, registry.QUERY_VALUE)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "could not open WDigest key:", err)
+		fmt.Fprintln(os.Stderr, "could not open key:", err)
 		os.Exit(1)
 	}
 	defer k.Close() // runs when this function returns
 
-	v, _, err := k.GetIntegerValue("UseLogonCredential")
+	v, _, err := k.GetIntegerValue(rule.valueName)
+
+	// Case A: the value doesn't exist. The rule says what that means.
 	if errors.Is(err, registry.ErrNotExist) {
-		printFinding("OK", "WIN-CRED-002", "WDigest plain-text passwords off (value not set)")
+		sev := "OK"
+		if rule.missingIsUnsafe {
+			sev = rule.severity
+		}
+		printFinding(sev, rule.id, rule.name+" (value not set)")
 		return
 	}
+
+	// Case B: some other read error.
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "could not read UseLogonCredential value:", err)
+		fmt.Fprintln(os.Stderr, "could not read "+rule.valueName+" value:", err)
 		os.Exit(1)
 	}
 
-	// From here on, err is nil, so v holds a real value.
+	// Case C: the value exists. It's either the safe value or it isn't.
 	if verbose {
-		fmt.Fprintf(os.Stderr, "UseLogonCredential value: %d\n", v)
+		fmt.Fprintf(os.Stderr, "%s value: %d\n", rule.valueName, v)
 	}
-	if v == 1 {
-		printFinding("HIGH", "WIN-CRED-002", "WDigest stores plain-text passwords")
+	if v == rule.safeValue {
+		printFinding("OK", rule.id, fmt.Sprintf("%s (value %d)", rule.name, v))
 		return
 	}
-	printFinding("OK", "WIN-CRED-002", "WDigest plain-text passwords off (value is not 1)")
+	printFinding(rule.severity, rule.id,
+		fmt.Sprintf("%s (value %d, expected %d)", rule.name, v, rule.safeValue))
 }
 
 // listChecks handles the "list" command: it prints every available
