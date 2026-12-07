@@ -15,6 +15,7 @@ import (
 	"golang.org/x/sys/windows/registry" // Windows registry access
 )
 
+// ANSI escape codes for coloring terminal output.
 const (
 	colorReset  = "\033[0m"
 	colorBlue   = "\033[34m"
@@ -23,16 +24,20 @@ const (
 	colorGreen  = "\033[32m"
 )
 
+// registryRule describes one registry check: where a DWORD value lives,
+// which value is safe, and how to report it when it isn't.
+// checkRule runs any registryRule, so adding a check means adding a rule,
+// not writing new code.
 type registryRule struct {
-	id              string
-	name            string
-	severity        string
-	hive            registry.Key
-	hiveName        string
-	path            string
-	valueName       string
-	safeValue       uint64
-	missingIsUnsafe bool
+	id              string       // check ID from the README catalog, e.g. "WIN-CRED-002"
+	name            string       // neutral description; reads fine next to OK or a severity
+	severity        string       // reported when the setting is unsafe
+	hive            registry.Key // hive handle for OpenKey, e.g. registry.LOCAL_MACHINE
+	hiveName        string       // the same hive as readable text ("HKLM"), for messages only
+	path            string       // key path inside the hive, without the hive prefix
+	valueName       string       // the DWORD value to read inside the key
+	safeValue       uint64       // the one value that is safe; anything else is reported
+	missingIsUnsafe bool         // true if a missing value means the risky default is on
 }
 
 func main() {
@@ -84,6 +89,10 @@ func runChecks(verbose bool) {
 	checkRule(wdigest, verbose)
 }
 
+// checkRule reads the value described by rule and prints one result line:
+// OK, or a finding at rule.severity. With verbose, it also prints the key
+// and the raw value to stderr. A key or value that can't be read is an
+// error and stops the program.
 func checkRule(rule registryRule, verbose bool) {
 	if verbose {
 		fmt.Fprintf(os.Stderr, "checking key: %s\\%s\n", rule.hiveName, rule.path)
@@ -91,7 +100,7 @@ func checkRule(rule registryRule, verbose bool) {
 
 	k, err := registry.OpenKey(rule.hive, rule.path, registry.QUERY_VALUE)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "could not open key:", err)
+		fmt.Fprintf(os.Stderr, "could not open key: %s\\%s (%v)\n", rule.hiveName, rule.path, err)
 		os.Exit(1)
 	}
 	defer k.Close() // runs when this function returns
@@ -110,7 +119,7 @@ func checkRule(rule registryRule, verbose bool) {
 
 	// Case B: some other read error.
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "could not read "+rule.valueName+" value:", err)
+		fmt.Fprintf(os.Stderr, "could not read %s value: %s\\%s (%v)\n", rule.valueName, rule.hiveName, rule.path, err)
 		os.Exit(1)
 	}
 
